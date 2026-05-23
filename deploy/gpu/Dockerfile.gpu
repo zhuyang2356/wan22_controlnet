@@ -1,0 +1,35 @@
+FROM nvidia/cuda:12.1.0-cudnn8-runtime-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+# 安装系统依赖
+RUN apt-get update && apt-get install -y \
+    python3.10 \
+    python3-pip \
+    python3.10-dev \
+    build-essential \
+    libgl1-mesa-glx \
+    libglib2.0-0 \
+    libsm6 \
+    libxext6 \
+    libxrender-dev \
+    libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+# 复制依赖文件
+COPY inference/requirements.txt .
+RUN pip3 install --no-cache-dir -r requirements.txt
+
+# 复制推理代码
+COPY inference/ .
+
+# 创建数据目录
+RUN mkdir -p /data/outputs /data/temp
+
+EXPOSE 8000
+
+# 启动推理服务
+CMD ["python3", "api.py"]
